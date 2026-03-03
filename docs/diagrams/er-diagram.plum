@@ -1,0 +1,48 @@
+@startuml
+
+' Контейнеры для сервисов
+class "User Service" {
+  + Порт: 8081
+  + Протокол: REST
+  + Ссылка на OpenAPI: /api-docs/user
+}
+
+class "Telemetry Service" {
+  + Порт: 8082
+  + Протокол: REST
+  + Ссылка на OpenAPI: /api-docs/telemetry
+}
+
+class "Scenario Service" {
+  + Порт: 8083
+  + Протокол: REST
+  + Ссылка на OpenAPI: /api-docs/scenario
+}
+
+' Внешние системы
+class "Mobile Application" {
+  + Протокол: REST
+  + Порты: 443
+}
+
+class "Push Notification Service" {
+  + Протокол: Async (Push API)
+  + Порты: 443
+}
+
+' Потоки данных для ключевых сценариев
+
+' Включение света через мобильное приложение
+"Mobile Application" --> "User Service" : Вход через JWT токен
+"Mobile Application" --> "Device Service" : Команда "включить свет" через REST API
+"Device Service" --> "Telemetry Service" : Обновление состояния устройства
+
+' Автоматическое срабатывание сценария
+"Scenario Service" --> "Telemetry Service" : Получение данных о состоянии устройства
+"Scenario Service" --> "Device Service" : Выполнение действия по сценарию (например, включить свет)
+
+' Отправка уведомлений
+"Scenario Service" --> "Push Notification" : Отправка push-уведомлений
+"User Service" --> "Push Notification" : Отправка email-уведомлений
+
+@enduml

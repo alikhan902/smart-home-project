@@ -1,0 +1,275 @@
+openapi: 3.0.1
+info:
+  title: Telemetry Service API
+  version: 1.0.0
+  description: API для работы с телеметрией устройств, включая прием показаний, статистику и историю.
+
+servers:
+  - url: http://localhost:8080/api
+    description: Локальный сервер
+  - url: https://api.teplodom.com/api
+    description: Продуктивный сервер
+
+paths:
+  /v1/telemetry:
+    post:
+      summary: Прием показаний устройства
+      description: Отправка показаний устройства, таких как температура, влажность, освещенность.
+      operationId: sendTelemetryData
+      requestBody:
+        description: Данные телеметрии для устройства.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelemetryData'
+      responses:
+        '201':
+          description: Показания успешно приняты
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryData'
+        '400':
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  
+  /v1/telemetry/devices/{deviceId}/current:
+    get:
+      summary: Получение текущего показания устройства
+      description: Получение текущего показания (температура, влажность и т.д.) от устройства.
+      operationId: getCurrentTelemetry
+      parameters:
+        - name: deviceId
+          in: path
+          description: Идентификатор устройства
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Текущее показание устройства
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryData'
+        '404':
+          description: Устройство не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  
+  /v1/telemetry/devices/{deviceId}/history:
+    get:
+      summary: Получение истории показаний устройства
+      description: Получение истории показаний устройства за заданный период.
+      operationId: getTelemetryHistory
+      parameters:
+        - name: deviceId
+          in: path
+          description: Идентификатор устройства
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: Начало периода (в формате ISO 8601)
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: Конец периода (в формате ISO 8601)
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          description: Максимальное количество данных
+          required: false
+          schema:
+            type: integer
+            default: 100
+      responses:
+        '200':
+          description: История показаний устройства
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryHistoryResponse'
+        '400':
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Устройство не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/telemetry/devices/{deviceId}/statistics:
+    get:
+      summary: Получение статистики показаний устройства
+      description: Получение статистики (среднее, минимальное, максимальное) за указанный период.
+      operationId: getTelemetryStatistics
+      parameters:
+        - name: deviceId
+          in: path
+          description: Идентификатор устройства
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: Начало периода (в формате ISO 8601)
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: Конец периода (в формате ISO 8601)
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: aggregation
+          in: query
+          description: Период агрегации (например, hour или day)
+          required: true
+          schema:
+            type: string
+        - name: type
+          in: query
+          description: Тип статистики (например, average, min, max)
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Статистика показаний
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatisticsResponse'
+        '400':
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Устройство не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/telemetry/devices/offline:
+    get:
+      summary: Получение списка устройств, которые не отправляли данные
+      description: Получение списка устройств, которые не отправляли данные за определенный период.
+      operationId: getOfflineDevices
+      parameters:
+        - name: lastReportedAfter
+          in: query
+          description: Время последнего отчета (в формате ISO 8601)
+          required: true
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Список оффлайн-устройств
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Device'
+        '400':
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    TelemetryData:
+      type: object
+      properties:
+        temperature:
+          type: number
+          format: float
+        humidity:
+          type: number
+          format: float
+        light:
+          type: number
+          format: float
+        timestamp:
+          type: string
+          format: date-time
+    TelemetryHistoryResponse:
+      type: object
+      properties:
+        deviceId:
+          type: string
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/TelemetryData'
+    StatisticsResponse:
+      type: object
+      properties:
+        deviceId:
+          type: string
+        aggregation:
+          type: string
+        statistics:
+          type: object
+          properties:
+            average:
+              type: number
+              format: float
+            min:
+              type: number
+              format: float
+            max:
+              type: number
+              format: float
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        status:
+          type: string
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+

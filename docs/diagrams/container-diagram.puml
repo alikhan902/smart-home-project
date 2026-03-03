@@ -1,0 +1,63 @@
+@startuml
+' Объявляем сущности
+entity "User" as user {
+  +id: uuid <<PK>>
+  +email: string
+  +password_hash: string
+  +created_at: datetime
+}
+' Сущность User хранится в User Service
+
+entity "Device" as device {
+  +id: uuid <<PK>>
+  +user_id: uuid <<FK>>
+  +name: string
+  +type: enum
+  +status: enum
+  +created_at: datetime
+}
+' Сущность Device хранится в Device Service
+
+entity "Device Status" as device_status {
+  +id: uuid <<PK>>
+  +device_id: uuid <<FK>>
+  +status: string
+  +timestamp: datetime
+}
+' Сущность Device Status хранится в Device Service
+
+entity "Telemetry" as telemetry {
+  +id: uuid <<PK>>
+  +device_id: uuid <<FK>>
+  +temperature: float
+  +humidity: float
+  +timestamp: datetime
+}
+' Сущность Telemetry хранится в Telemetry Service
+
+entity "Scenario" as scenario {
+  +id: uuid <<PK>>
+  +user_id: uuid <<FK>>
+  +name: string
+  +condition: jsonb
+  +action: jsonb
+  +enabled: boolean
+  +created_at: datetime
+}
+' Сущность Scenario хранится в Scenario Service
+
+entity "ScenarioExecution" as scenario_execution {
+  +id: uuid <<PK>>
+  +scenario_id: uuid <<FK>>
+  +triggered_at: datetime
+  +result: string
+}
+' Сущность ScenarioExecution хранится в Scenario Service
+
+' Определение связей между сущностями
+user ||--o{ device : "owns"
+device ||--o{ device_status : "has"
+device ||--o{ telemetry : "records"
+user ||--o{ scenario : "creates"
+scenario ||--o{ scenario_execution : "triggers"
+@enduml

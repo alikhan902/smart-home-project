@@ -1,0 +1,240 @@
+openapi: 3.0.1
+info:
+  title: Scenario Service API
+  version: 1.0.0
+  description: API для работы с автоматизацией и сценариями, включая создание, включение/выключение сценариев и получение истории их выполнения.
+
+servers:
+  - url: http://localhost:8080/api
+    description: Локальный сервер
+  - url: https://api.teplodom.com/api
+    description: Продуктивный сервер
+
+paths:
+  /v1/scenarios:
+    post:
+      summary: Создание нового сценария
+      description: Создание нового сценария автоматизации с условием и действием.
+      operationId: createScenario
+      requestBody:
+        description: Данные для создания нового сценария.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Scenario'
+      responses:
+        '201':
+          description: Сценарий успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scenario'
+        '400':
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/scenarios:
+    get:
+      summary: Получение всех сценариев пользователя
+      description: Получение списка всех сценариев для конкретного пользователя.
+      operationId: getScenarios
+      parameters:
+        - name: userId
+          in: query
+          description: Идентификатор пользователя
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Список сценариев пользователя
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Scenario'
+        '400':
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/scenarios/{scenarioId}/status:
+    patch:
+      summary: Включение/выключение сценария
+      description: Включение или выключение указанного сценария.
+      operationId: updateScenarioStatus
+      parameters:
+        - name: scenarioId
+          in: path
+          description: Идентификатор сценария
+          required: true
+          schema:
+            type: string
+        - name: enabled
+          in: query
+          description: Статус сценария (включен или выключен)
+          required: true
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Сценарий обновлен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scenario'
+        '404':
+          description: Сценарий не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/scenarios/{scenarioId}:
+    delete:
+      summary: Удаление сценария
+      description: Удаление конкретного сценария.
+      operationId: deleteScenario
+      parameters:
+        - name: scenarioId
+          in: path
+          description: Идентификатор сценария
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Сценарий успешно удален
+        '404':
+          description: Сценарий не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/scenarios/{scenarioId}/history:
+    get:
+      summary: Получение истории срабатываний сценария
+      description: Получение истории срабатываний конкретного сценария.
+      operationId: getScenarioHistory
+      parameters:
+        - name: scenarioId
+          in: path
+          description: Идентификатор сценария
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: Начало периода (в формате ISO 8601)
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: Конец периода (в формате ISO 8601)
+          required: true
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: История срабатываний сценария
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScenarioExecution'
+        '400':
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Сценарий не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    Scenario:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        condition:
+          $ref: '#/components/schemas/Condition'
+        action:
+          $ref: '#/components/schemas/Action'
+        enabled:
+          type: boolean
+        user_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    Condition:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - device_state
+            - time_schedule
+        parameters:
+          type: object
+          additionalProperties: true
+
+    Action:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - device_command
+            - notification
+        parameters:
+          type: object
+          additionalProperties: true
+
+    ScenarioExecution:
+      type: object
+      properties:
+        id:
+          type: string
+        scenario_id:
+          type: string
+        triggered_at:
+          type: string
+          format: date-time
+        result:
+          type: string
+
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
